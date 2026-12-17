@@ -1,0 +1,37 @@
+
+name: Build Dice Vision APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          unzip -q DiceVisionAndroid_Ready.zip
+          ls -la DiceVisionAndroid_Ready
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build APK
+        working-directory: DiceVisionAndroid_Ready
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          gradle :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiceVision-APK
+          path: DiceVisionAndroid_Ready/app/build/outputs/apk/debug/*.apk
