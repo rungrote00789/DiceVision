@@ -12,7 +12,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Extract Android project
         run: |
@@ -20,7 +20,7 @@ jobs:
           ls -la DiceVisionAndroid_Ready
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -28,9 +28,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          cmdline-tools-version: '15859902'
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
           packages: |
             platform-tools
             platforms;android-35
