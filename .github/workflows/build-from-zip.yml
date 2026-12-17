@@ -19,7 +19,7 @@ jobs:
           unzip -q DiceVisionAndroid_Ready.zip
           ls -la DiceVisionAndroid_Ready
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -28,11 +28,19 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          cmdline-tools-version: '15859902'
+          accept-android-sdk-licenses: false
+          packages: ''
+
+      - name: Accept licenses and install SDK
+        shell: bash
+        run: |
+          set -e
+          sdkmanager --licenses < <(yes)
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Build APK
         working-directory: DiceVisionAndroid_Ready
