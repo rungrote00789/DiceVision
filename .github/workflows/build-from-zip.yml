@@ -1,9 +1,11 @@
 
-name: Build DiceVision from ZIP
+name: Build DiceVision APK
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - "*.zip"
       - ".github/workflows/build-apk.yml"
@@ -28,24 +30,26 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK
         run: |
           yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Find and extract DiceVision ZIP
+      - name: Extract DiceVision ZIP
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: No ZIP file found in repository root"
+            echo "No ZIP file found"
             exit 1
           fi
           mkdir -p project
           unzip -o "$ZIP_FILE" -d project
-          test -f project/settings.gradle.kts || {
-            echo "ERROR: settings.gradle.kts not found inside ZIP"
+
+          if [ ! -f project/settings.gradle.kts ]; then
+            echo "Project files not found"
+            find project -maxdepth 3 -type f
             exit 1
-          }
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -53,7 +57,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: gradle -p project :app:assembleDebug
+        run: gradle -p project :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
