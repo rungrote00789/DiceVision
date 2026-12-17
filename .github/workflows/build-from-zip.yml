@@ -1,5 +1,5 @@
 
-name: Build DiceVision APK
+name: DiceVision - Build APK
 
 on:
   workflow_dispatch:
@@ -8,18 +8,19 @@ on:
       - main
     paths:
       - "*.zip"
-      - ".github/workflows/build-apk.yml"
+      - ".github/workflows/build-from-zip.yml"
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -36,20 +37,27 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract DiceVision ZIP
+        shell: bash
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "No ZIP file found"
-            exit 1
-          fi
-          mkdir -p project
-          unzip -o "$ZIP_FILE" -d project
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
 
-          if [ ! -f project/settings.gradle.kts ]; then
-            echo "Project files not found"
-            find project -maxdepth 3 -type f
+          if [ -z "$ZIP_FILE" ]; then
+            echo "::error::No ZIP file found"
             exit 1
           fi
+
+          mkdir -p extracted
+          unzip -o "$ZIP_FILE" -d extracted
+
+          SETTINGS=$(find extracted -name settings.gradle.kts -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::settings.gradle.kts not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -57,11 +65,12 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: gradle -p project :app:assembleDebug --stacktrace
+        run: gradle -p "$PROJECT_DIR" :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DiceVision-APK
-          path: project/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
